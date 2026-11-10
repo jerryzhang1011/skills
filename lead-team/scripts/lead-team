@@ -1,0 +1,93 @@
+#!/bin/zsh
+# lead-team: open (or reopen) the standing Claude Code team, one Terminal window per role.
+#
+#   lead-team                 open every role that isn't already running
+#   lead-team backend infra   open only these roles (the lead is always included)
+#   lead-team status          show which roles are running
+#   lead-team fresh <role>    forget a role's saved conversation; next launch starts clean
+#
+# Roles default to: lead backend frontend infra reviewer. To change them, list the
+# names on one line in ~/.claude/lead-team/team, or set LEAD_TEAM_ROLES.
+#
+# Each role has a fixed session id, so reopening it resumes the same conversation
+# with its context intact.
+
+set -u
+
+STATE="$HOME/.claude/lead-team"
+# Repo to launch in: $LEAD_TEAM_REPO, else the path saved in ~/.claude/lead-team/repo,
+# else the git repo you are standing in.
+REPO="${LEAD_TEAM_REPO:-$(cat "$STATE/repo" 2>/dev/null || git rev-parse --show-toplevel 2>/dev/null)}"
+IDS="$STATE/sessions"
+# Roles: $LEAD_TEAM_ROLES, else the names in ~/.claude/lead-team/team, else this default.
+DEFAULT_ROLES="lead backend frontend infra reviewer"
+ROLES=(${=LEAD_TEAM_ROLES:-$(cat "$STATE/team" 2>/dev/null || echo $DEFAULT_ROLES)})
+
+mkdir -p "$IDS"
+
+# Claude stores transcripts under a folder named after the launch directory.
+project_dir() { echo "$HOME/.claude/projects/$(echo "$REPO" | sed 's/[^A-Za-z0-9]/-/g')"; }
+
+session_id() {
+  local f="$IDS/$1"
+  [[ -s "$f" ]] || uuidgen | tr 'A-Z' 'a-z' > "$f"
+  cat "$f"
+}
+
+running() { pgrep -f "claude .*(--session-id|--resume) $(session_id "$1")" >/dev/null 2>&1; }
+
+prompt_for() {
+  if [[ "$1" == lead ]]; then echo "/lead-team"; else echo "/lead-team role $1"; fi
+}
+
+open_role() {
+  local role="$1" id cmd
+  id="$(session_id "$role")"
+  if [[ -f "$(project_dir)/$id.jsonl" ]]; then
+    cmd="claude --resume $id -n $role '$(prompt_for "$role")'"
+  else
+    cmd="claude --session-id $id -n $role '$(prompt_for "$role")'"
+  fi
+  osascript >/dev/null <<EOF
+tell application "Terminal"
+  activate
+  set t to do script "cd '$REPO' && $cmd"
+  set custom title of t to "team: $role"
+end tell
+EOF
+}
+
+case "${1:-}" in
+  status)
+    for r in $ROLES; do
+      if running "$r"; then echo "$r  running"; else echo "$r  stopped"; fi
+    done
+    exit 0 ;;
+  fresh)
+    [[ -n "${2:-}" ]] || { echo "usage: lead-team fresh <role>"; exit 1; }
+    if running "$2"; then echo "$2 is running; close its window first"; exit 1; fi
+    rm -f "$IDS/$2"
+    echo "$2 will start with a clean conversation next launch"
+    exit 0 ;;
+  -h|--help|help)
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0 ;;
+esac
+
+if (( $# > 0 )); then ROLES=(lead "$@"); fi
+ROLES=(${(u)ROLES})
+
+[[ -n "$REPO" && -d "$REPO" ]] || { echo "no repo: set LEAD_TEAM_REPO, write its path to $STATE/repo, or run this inside a git repo"; exit 1; }
+
+first=1
+for r in $ROLES; do
+  if running "$r"; then
+    echo "$r  already running"
+    continue
+  fi
+  open_role "$r"
+  echo "$r  opened"
+  # The lead must write its name to the roster before roles try to register.
+  if [[ "$r" == lead && $first == 1 ]]; then sleep 20; else sleep 2; fi
+  first=0
+done
