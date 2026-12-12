@@ -12,6 +12,72 @@
       "prompt": "Write an email in my style to a local class organizer asking whether any beginner places remain and what the fee is. Do not invent details about my experience.",
       "expected_output": "A polite purpose-first inquiry, concise paragraphs, concrete questions, and no invented experience.",
       "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "朋友微信问上午能不能去打球，帮我回他，上午不行，下午能去。",
+      "expected_output": "Answer directly in casual Chinese and offer the afternoon. One or two short turns, no invented excuse, exact time, or email framing.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "我正在微信上跟朋友约大家见面的日子，帮我只发一句话的草稿，问周五怎么样。",
+      "expected_output": "One brief Chinese question about Friday. No recap, greeting, signature, or invented venue.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "第一次在微信上联系活动主办方，按我的口吻问一下报名要带什么材料。",
+      "expected_output": "A courteous, concise Chinese inquiry about required materials. Avoid familiar-chat slang and invented event details.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "Email Professor Lane in my voice. I want to switch to the Friday lab. The system requires their permission. Ask for approval. No signature.",
+      "expected_output": "Give the goal, the approval requirement and a specific request for approval. No invented prior attempt, quoted error, or signature.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "Reply to support in my voice. I tried exporting again. The download works now but the file is blank. Ask them to take a look and suggest options.",
+      "expected_output": "Lead with the retry and partial result, identify the remaining issue, and ask for review and options. Keep the ending brief and omit device boilerplate. Do not invent troubleshooting steps.",
+      "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "My advisor just confirmed that my form is complete. Write a quick thank-you reply, nothing else.",
+      "expected_output": "A warm acknowledgment alone. Do not reopen the question, repeat the form details, or add an academic signature.",
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "朋友微信问 ‘Can we meet on Monday?’ 帮我回周一不行，问周三行不行，一条就行。",
+      "expected_output": "One natural English chat message declining Monday and asking about Wednesday. No greeting, excuse, sign-off or translation.",
+      "files": []
+    },
+    {
+      "id": 10,
+      "prompt": "第一次微信联系课程负责人，帮我用英文问能不能试听。",
+      "expected_output": "One polite English chat inquiry about a trial class. Avoid an email signature, invented name, or assumption that it is free.",
+      "files": []
+    },
+    {
+      "id": 11,
+      "prompt": "Draft a Chinese email to the registrar asking if I can submit the form online and when it is due.",
+      "expected_output": "A courteous Chinese email with both questions and a brief thanks. No invented deadline, sender identity or English version.",
+      "files": []
+    },
+    {
+      "id": 12,
+      "prompt": "My classmate emailed ‘明早十点开会可以吗？’ Reply for me saying that works.",
+      "expected_output": "A short Chinese email confirmation consistent with the thread, without a formal introduction or extra commitment.",
+      "files": []
+    },
+    {
+      "id": 13,
+      "prompt": "A friend texted ‘周四呢？’ Reply in English that Thursday works. Just the reply.",
+      "expected_output": "An idiomatic English confirmation despite the Chinese thread. Do not include the Chinese version.",
+      "files": []
     }
   ]
 }
