@@ -1,0 +1,54 @@
+#!/bin/sh
+# turn-reminder: keeps a lead-team session in its role on every message.
+#
+# The skill's frontmatter registers this as a UserPromptSubmit hook, so it runs only in
+# sessions that have invoked the skill. Claude Code passes the hook a JSON object on
+# stdin. This script takes the session's name from it ("session_title"), looks the name
+# up in the roster, and prints a short reminder, which is added to the session's context:
+#
+#   the Lead's session   the Lead reminder
+#   a role's session     a one-line role reminder
+#   any other session    nothing
+#
+# It never blocks a message: every failure path exits 0 with no output.
+
+ROSTER="${LEAD_TEAM_ROSTER:-$HOME/.claude/lead-team/roster.md}"
+[ -r "$ROSTER" ] || exit 0
+
+# The session's name. Quotes inside the prompt text are escaped in the JSON, so only
+# the real key matches.
+input=$(tr -d '\n')
+title=$(printf '%s' "$input" | sed -n 's/.*"session_title"[[:space:]]*:[[:space:]]*"\([^"\\]*\)".*/\1/p')
+[ -n "$title" ] || exit 0
+
+lead=$(sed -n 's/^lead:[[:space:]]*//p' "$ROSTER" | head -n 1 | sed 's/[[:space:]]*$//')
+skill_dir=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
+
+if [ -n "$lead" ] && [ "$title" = "$lead" ]; then
+  # A message from a role or a background task gets one line. A message the user
+  # typed, or anything unrecognised, gets the full reminder.
+  if printf '%s' "$input" | grep -Eq '"prompt"[[:space:]]*:[[:space:]]*"<(cross-session-message|agent-message|task-notification)'; then
+    echo "lead-team: this session is the Lead. Record this on the roster, check the evidence, answer any QUESTION now, and tell the user. Work it raises goes to the role that owns it, not to you."
+    exit 0
+  fi
+  cat <<EOF
+lead-team: this session is the Lead, for this message too.
+- A status question or a decision is yours to answer. Work goes as a TASK to the role that owns it ("Who does what" in the lead-team skill); then update the roster.
+- Never from this session: editing project files, branch changes, merges, commits, pushes, builds, test runs, the browser, or a subagent for work a role owns.
+- Skill text gone from your context? Read $skill_dir/SKILL.md first.
+EOF
+  exit 0
+fi
+
+# A role: find the roster row whose Session column is this session's name.
+role=$(awk -F'|' -v t="$title" '
+  NF > 3 {
+    r = $2; s = $3
+    gsub(/^[ \t`]+|[ \t`]+$/, "", r)
+    gsub(/^[ \t`]+|[ \t`]+$/, "", s)
+    if (s == t && r != "Role") { print r; exit }
+  }' "$ROSTER")
+[ -n "$role" ] || exit 0
+
+echo "lead-team: this session is the \`$role\` role. Reports and questions go to the Lead (session \`$lead\`) with SendMessage, not into this tab. Edit only the paths you own."
+exit 0

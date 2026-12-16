@@ -1,0 +1,12 @@
+# Avoiding conflicts between sessions
+
+Several sessions writing at once is safe when these hold.
+
+- **One worktree per issue.** Put it at `<repo>/.claude/worktrees/<issue or PR number>`, on a new branch for a new issue or on the PR's own branch when the work is on an open PR, and give every role on that issue the same absolute path. Keeping it inside the repo matters: a path outside a role's launch directory raises permission prompts in a tab nobody is watching. Creating this worktree and its branch for an issue the user assigned is part of setup and needs no extra approval. Have the committer role create it and run the repo's first-run steps (install, code generation; see its `CLAUDE.md` or README), because tests in a fresh worktree fail without them. Different issues use different worktrees, so they never collide.
+- **The main checkout stays as the user left it.** Nobody switches its branch to work on a PR, and the Lead least of all. PR upkeep (updating from the base branch, conflicts, a CI fix) happens in that PR's worktree, by its committer.
+- **One task per role session**, or one batch that the role runs itself. A role works on one issue at a time. If a second issue needs a busy role, queue it on the roster and tell the user, or ask them to open another instance (`/lead-team role backend-2`) that takes the second worktree.
+- **Batches.** When many small items land in one area at once, the owning role takes them as one brief. It can fan out subagents of its own, each in its own worktree and branch, and it checks each result before reporting. The Lead gets one line per item.
+- **Disjoint paths inside the worktree.** Each role edits only the paths it owns. If a task needs a file outside its paths, the role asks the Lead, and the Lead routes it to the owner or grants a one-off exception.
+- **Contract first.** When a change crosses roles (an API schema, shared types, a migration), the owning role lands it first and runs the generator. Only then does the Lead release the dependent roles. Sharing one worktree is what lets frontend see backend's schema change.
+- **One session runs git.** The Lead names one role per issue as the committer. Two sessions staging in the same worktree corrupt each other's index. The Lead is never the committer.
+- **Shared local resources are single-use.** The dev server and local database belong to one role at a time. The Lead says who has them. The browser always belongs to the `browser` role.
