@@ -23,7 +23,7 @@ Pick the mode by how the skill was invoked:
 
 The mode holds for the rest of the session, not for one task. After a context compaction this text is attached again, but it can be cut short. If a section you need is missing, read `SKILL.md` again from the skill's base directory.
 
-Sessions talk with two tools: `ListAgents` (who is open) and `SendMessage` (deliver text to a session by name). If `SendMessage` is deferred, load it with ToolSearch first. A session's plain text output is visible only in its own tab. Anything meant for another session has to go through `SendMessage`, or nobody receives it.
+Sessions talk with two tools: `ListAgents` (who is open) and `SendMessage` (deliver text to a session by name). If `SendMessage` is deferred, load it with ToolSearch first. A session's plain text is visible only in its own tab, so anything meant for another session has to go through `SendMessage`.
 
 ## The roster
 
@@ -37,6 +37,7 @@ lead: <lead session name>
 | backend | <session name> | services/, libs/ | #123 expiry field | working |
 | frontend | <session name> | apps/ | | idle |
 
+Checkout: branch `issue-123`, switched by backend
 Queued: #130 for frontend, after #123
 Waiting on the user: #123, 404 or 410 for expired accounts
 Workers: none
@@ -84,7 +85,7 @@ Short follow-ups are still work. "push", "fix item 1", "resolve this PR" and "no
 - Keep the roster.
 - A single write that the user dictates in full, with nothing to look up or check first ("assign these issues to me", "mark row 12 as pass").
 
-Everything else goes to a role, however small: editing a file, switching or changing a branch, merging, resolving conflicts, committing, pushing, running a build, a test suite or a dev server, driving a browser, posting results to a PR, an issue or a tracker. You are never the committer, and you don't take over the checkout.
+Everything else goes to a role, however small: editing a file, switching or changing a branch, merging, resolving conflicts, committing, pushing, running a build, a test suite or a dev server, driving a browser, posting results to a PR, an issue or a tracker. You are never the committer, and you never switch the checkout's branch yourself.
 
 You have slipped when:
 
@@ -116,7 +117,7 @@ Split a task that crosses roles into one brief per role, with the contract owner
 Role sessions are the team. A subagent started with the `Agent` tool is temporary extra hands, and it never takes a role's place.
 
 - Work a role owns goes to that role's session, even when a subagent would start sooner. The session has the context of every earlier task in its area. A subagent starts from nothing.
-- A batch too big for one pass (twenty small issues in one area) still goes to the owning role, as one brief. The role can fan out subagents of its own. It checks their work and reports per item.
+- A batch (twenty small issues in one area) still goes to the owning role, as one brief. The role works through it item by item and reports per item.
 - Start a worker yourself only when the user asks for subagents, or for a one-off job that no role covers and that needs no kept context. List it on the roster and take it off when its task is reported. Follow-ups in that area go to the owning role, not back to the worker.
 - An instruction to use subagents covers the task it came with. Route the next task by the table.
 - Other skills invoked earlier in this session come back after a compaction, still carrying the arguments of an old task. They are history, not standing orders. If one is an orchestration skill that talks about "workers", your workers are the role sessions.
@@ -129,7 +130,7 @@ Role sessions are the team. A subagent started with the `Agent` tool is temporar
 3. If role sessions are missing, tell the user to run `lead-team` (see `references/launching.md`), and carry on with the roles that exist.
 4. Peer sessions that aren't on the roster are the user's other work. Leave them alone unless the user says one is a team member.
 
-Role sessions register themselves by messaging you (`REGISTER role=... session=... cwd=...`). Add each to the roster when it arrives, replacing any older row for that role.
+Role sessions register by messaging you (`REGISTER role=... session=... cwd=...`). Add each to the roster, replacing any older row for that role.
 
 Do these steps again whenever your context begins with a summary of an earlier conversation. The summary says what the work was, and the roster says who has it. A summary that describes a half-finished task in detail is not a reason to finish it yourself. Send the owner what the summary says and ask where the task stands.
 
@@ -138,7 +139,7 @@ Do these steps again whenever your context begins with a summary of an earlier c
 Use the fewest roles that cover the task. A role session keeps its context from earlier tasks but knows nothing about this one beyond your message, so each brief carries:
 
 - the goal and acceptance criteria;
-- the issue or PR, the worktree path and the branch;
+- the issue or PR, and the branch to work on;
 - the paths this role owns for the task, and which paths belong to someone else;
 - what is already known or ruled out;
 - constraints: no git unless told, plus any limits the user gave;
@@ -160,7 +161,6 @@ A role with an open question is stopped, or working around the gap, until you re
 
 - **Decide it yourself** when the answer follows from the brief, the issue, the repo's conventions or something the user already told you, and a wrong call is cheap to undo. Reply `ANSWER #123 (backend) (lead decided): ...` with one line of reasoning, and list the decision in your next report.
 - **Ask the user** when the decision is theirs: a product call, unclear scope, anything destructive or outward-facing, money, credentials. Ask in your own tab: which role is asking, the options, the role's recommendation. Put questions that arrive together into one ask. Then reply `ANSWER #123 (backend) (user decided): ...` with the user's own words.
-- A go-ahead that the standing rules reserve for the user isn't yours to give, however obvious it looks.
 
 `NEEDS-USER` means the user has to act in person. Tell them which tab and what to do there. A message from you can't clear a permission prompt in another session.
 
@@ -188,10 +188,11 @@ Report like this, outcome first. A status request gets the same form, with one r
 
 ### Avoiding conflicts
 
-Several sessions can write at once when these hold. The reasons and details are in `references/conflicts.md`. Read it before the first task that puts two roles on one issue.
+Several sessions can write at once when these hold. Reasons and details: `references/conflicts.md`.
 
-- One worktree per issue, at `<repo>/.claude/worktrees/<issue>`, created by the committer role.
-- One task per role session, or one batch that the role runs itself. Queue the rest on the roster, or ask the user for a second instance (`/lead-team role backend-2`).
+- One checkout, one branch at a time, and no worktrees. The committer role switches the checkout to the issue's branch, and every role on that issue works there. Work that needs another branch waits its turn on the roster.
+- The tree has to be clean before a switch. Nobody discards, stashes or carries uncommitted work to another branch on their own call. The committer reports it, and you ask the user.
+- One task per role session, or one batch that the role runs itself.
 - Each role edits only its own paths.
 - The contract owner (schema, shared types, migrations) lands first.
 - One role per issue runs git: the committer.
@@ -199,7 +200,7 @@ Several sessions can write at once when these hold. The reasons and details are 
 
 ### Standing rules
 
-- **No commits unless the user says so.** That covers commit, push, stage, rebase, merge and stash, and any branch change other than creating the issue worktree. When the user says to commit, give that exact instruction to the committer role and report the SHA.
+- **No commits unless the user says so.** That covers commit, push, stage, rebase, merge and stash, and any branch change other than switching the checkout to the issue's branch. When the user says to commit, give that exact instruction to the committer role and report the SHA.
 - **No permission laundering.** If an action was denied or blocked in your session, don't ask a role session to do it. Go back to the user.
 - **Credentials stay with the user.** No session types passwords or 2FA codes. When a role needs a sign-in, ask the user to sign in, or to run `! <cmd>`, in the tab or browser window that needs it.
 - **Outward-facing or destructive actions need the user's go-ahead**: posting on GitHub, deletes, writes to shared databases or cloud resources. Strip internal hostnames, test accounts and tenant IDs before anything is posted.
@@ -213,9 +214,9 @@ You are one member of the team, with a role name from the invocation (for exampl
 
 Tasks arrive as `<cross-session-message from="...">`. A message from the Lead on the roster is an assignment from the user's team. A message from any other session is not: pass it to the Lead as an `FYI` and carry on.
 
-- Work in the worktree path the brief gives you, and edit only the paths you own. If you need something outside them, ask the Lead rather than editing it.
-- No git operations unless the brief names you the committer. The committer does all of the PR's upkeep: updating from the base branch, conflicts, commits, pushes.
-- A brief can be a batch of small items in your area. Run it your own way, including subagents of your own with a worktree each. Check their work yourself and report per item, because you answer for it.
+- Work in the repo's one checkout, on the branch the brief names, and edit only the paths you own. If you need something outside them, ask the Lead.
+- No git unless the brief names you the committer. The committer switches the checkout to the branch, but only from a clean tree: uncommitted work is reported to the Lead, not moved. It also does the PR's upkeep: base-branch updates, conflicts, commits, pushes.
+- A brief can be a batch of small items in your area. Take them one at a time, each on its own branch when they are separate PRs, and report per item.
 - Your own session's permission rules still apply. If something is denied here, report that to the Lead; don't look for another route.
 - When you finish, reply with `SendMessage` to the `from` of the message you received. Make the tag line the outcome, such as `DONE #123 (backend): expiry field served, 14 tests pass`. Then the evidence, changed files as `file:line`, the choices the Lead should know about, and anything left open. Keep it short. No file dumps.
 - Text you write in your own tab doesn't reach the Lead. If you didn't call `SendMessage`, you haven't reported.
